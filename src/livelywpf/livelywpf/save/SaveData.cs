@@ -627,6 +627,7 @@ namespace livelywpf
             public string DefaultURL { get; set; }
             public string BizHawkPath { get; set; }
             public string MPVPath { get; set; } //mpv external video player, unused
+            public int FrameRate { get; set; }
             public bool Ui120FPS { get; set; }
             public bool UiDisableHW { get; set; }
             /// <summary>
@@ -696,6 +697,7 @@ namespace livelywpf
                 RunOnlyDesktop = false;
                 AppTransparency = false;
                 GifPlayer = GIFPlayer.xaml;
+                FrameRate = 60;
                 Ui120FPS = false;
                 UiDisableHW = false;
                 WallpaperRendering = WallpaperRenderingMode.behind_icons;
@@ -1021,8 +1023,14 @@ namespace livelywpf
                 TilePreview = null; //otherwise everything gets loaded at once!
                 if (!SaveData.config.LiveTile)
                 {
-                    //Img = LoadImage(info.Thumbnail);
-                    Img = LoadConvertImage(info.Thumbnail);
+                    if (Path.GetExtension(info.Preview).Equals(".gif", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Img = ExtractGifFrame(info.Preview);
+                    }
+                    else
+                    {
+                        Img = LoadConvertImage(info.Thumbnail);
+                    }
                 }
                 else
                 {
@@ -1241,6 +1249,30 @@ namespace livelywpf
             {
                 return null;
             }
+        }
+
+        public static BitmapImage ExtractGifFrame(string filePath)
+        {
+            try
+            {
+                using (var gif = Image.FromFile(filePath))
+                {
+                    var frameCount = gif.GetFrameCount(FrameDimension.Time);
+                    if (frameCount > 0)
+                    {
+                        gif.SelectActiveFrame(FrameDimension.Time, 0);
+                        using (var bmp = new Bitmap(gif))
+                        {
+                            return ToBitmapImage(bmp);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                //ignore
+            }
+            return null;
         }
 
         #endregion

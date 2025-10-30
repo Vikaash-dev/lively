@@ -23,7 +23,7 @@
         <Label Content="{x:Static p:Resources.txtSpanWallpaperWarning}" HorizontalAlignment="Left" Margin="250,41,0,0" VerticalAlignment="Top" />
         <Button Name="closeAllBtn" Margin="590,244,40,10" ClickMode="Release" Click="ButtonCloseAll_Click">
             <WrapPanel>
-                <Image Source="/images/broom.png" Width="15" Height="15"/>
+                <Image Source="/images/broom.png" Width="15" Height="15" RenderOptions.BitmapScalingMode="LowQuality"/>
                 <TextBlock Text="{x:Static p:Resources.txtCloseAllWallpapers}" VerticalAlignment="Center"/>
             </WrapPanel>
         </Button>
@@ -45,7 +45,7 @@
                     <!--<Border ToolTip="{Binding FilePath}" BorderBrush="#FF879F15" BorderThickness="1" CornerRadius="8" Margin="-5,0,0,0">-->
                         <Button Width="200" Height="125" Margin="-5,0,0,0" ClickMode="Hover" ToolTip="{Binding FilePath}">
                             <StackPanel Orientation="Vertical"  Width="200" Height="125" >
-                            <Image Source="/images/monitor-50xw.png" Width="50" Height="50" />
+                            <Image Source="/images/monitor-50xw.png" Width="50" Height="50" RenderOptions.BitmapScalingMode="LowQuality" />
                             <TextBlock TextWrapping="Wrap" Text="{Binding DisplayDevice}"/>
                             <TextBlock TextWrapping="Wrap" Text="{Binding FileName}"/>
                         </StackPanel>

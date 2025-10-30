@@ -89,12 +89,8 @@ namespace livelywpf
                 HighContrastFix = false;
             }
 
-            if (SaveData.config.Ui120FPS)
-            {
-                //force 120fps, in some systems gpu downclocking too much due to low power usage..this is a workaround for smoother ui.
-                Timeline.DesiredFrameRateProperty.OverrideMetadata(typeof(Timeline),
-                             new FrameworkPropertyMetadata { DefaultValue = 120 });
-            }
+            Timeline.DesiredFrameRateProperty.OverrideMetadata(typeof(Timeline),
+                             new FrameworkPropertyMetadata { DefaultValue = SaveData.config.FrameRate });
 
             //disable UI HW-Acceleration, for very low end systems optional.
             if(SaveData.config.UiDisableHW)
@@ -624,127 +620,109 @@ namespace livelywpf
         /// <summary>
         /// Loads & populate lively wp library from "//wallpapers" path if any. 
         /// </summary>
-        public void UpdateWallpaperLibrary()
+        public async Task UpdateWallpaperLibraryAsync()
         {
             tileDataList.Clear();
             selectedTile.Clear();
-            //wallpapersLV.SelectedIndex = -1;
-            List<SaveData.TileData> tmpLoadedWallpapers = new List<SaveData.TileData>();
-            var wpDir = Directory.GetDirectories( Path.Combine( App.PathData, "wallpapers"));
-            var tmpDir = Directory.GetDirectories( Path.Combine(App.PathData, "SaveData", "wptmp"));
-            var dir = wpDir.Concat(tmpDir).ToArray();
 
-            for (int i = 0; i < dir.Length; i++)
+            List<SaveData.TileData> tmpLoadedWallpapers = await Task.Run(() =>
             {
-                var item = dir[i];
-                if (File.Exists(Path.Combine(item, "LivelyInfo.json")))
+                List<SaveData.TileData> loadedWallpapers = new List<SaveData.TileData>();
+                var wpDir = Directory.GetDirectories(Path.Combine(App.PathData, "wallpapers"));
+                var tmpDir = Directory.GetDirectories(Path.Combine(App.PathData, "SaveData", "wptmp"));
+                var dir = wpDir.Concat(tmpDir).ToArray();
+
+                for (int i = 0; i < dir.Length; i++)
                 {
-                    if (SaveData.LoadWallpaperMetaData(item))
-                    {       
-                        if (i < wpDir.Length) //wallpaper folder; relative path.
+                    var item = dir[i];
+                    if (File.Exists(Path.Combine(item, "LivelyInfo.json")))
+                    {
+                        if (SaveData.LoadWallpaperMetaData(item))
                         {
-                            if (info.Type == SetupDesktop.WallpaperType.video_stream || info.Type == SetupDesktop.WallpaperType.url)
+                            if (i < wpDir.Length) //wallpaper folder; relative path.
                             {
-                                //online content.
-                            }
-                            else
-                            {
-                                SaveData.info.FileName = Path.Combine(item, SaveData.info.FileName);
-                            }
-
-                            try
-                            {
-                                SaveData.info.Preview = Path.Combine(item, SaveData.info.Preview);
-                            }
-                            catch(ArgumentNullException)
-                            {
-                                SaveData.info.Preview = null;
-                            }
-                            catch(ArgumentException)
-                            {
-                                SaveData.info.Preview = null;
-                            }
-
-                            try
-                            {
-                                SaveData.info.Thumbnail = Path.Combine(item, SaveData.info.Thumbnail);
-                            }
-                            catch(ArgumentNullException)
-                            {
-                                SaveData.info.Thumbnail = null;
-                            }
-                            catch(ArgumentException)
-                            {
-                                SaveData.info.Thumbnail = null;
-                            }
-                        }
-                        else //absolute path wp's ( //SaveData//wptmp//)
-                        {                     
-                            if (File.Exists(SaveData.info.Preview) != true)
-                            {
-                                //backward compatible with portable ver of lively, if file is moved and absolute path is wrong.
-                                if (File.Exists(Path.Combine(item, Path.GetFileName(SaveData.info.Preview))))
+                                if (info.Type == SetupDesktop.WallpaperType.video_stream || info.Type == SetupDesktop.WallpaperType.url)
                                 {
-                                    SaveData.info.Preview = Path.Combine(item, Path.GetFileName(SaveData.info.Preview));
+                                    //online content.
                                 }
                                 else
+                                {
+                                    SaveData.info.FileName = Path.Combine(item, SaveData.info.FileName);
+                                }
+
+                                try
+                                {
+                                    SaveData.info.Preview = Path.Combine(item, SaveData.info.Preview);
+                                }
+                                catch (ArgumentNullException)
+                                {
                                     SaveData.info.Preview = null;
-                            }
-
-                            if (File.Exists(SaveData.info.Thumbnail) != true)
-                            {
-                                if (File.Exists(Path.Combine(item, Path.GetFileName(SaveData.info.Thumbnail))))
-                                {
-                                    SaveData.info.Thumbnail = Path.Combine(item, Path.GetFileName(SaveData.info.Thumbnail));
                                 }
-                                else
-                                    SaveData.info.Thumbnail = null;
-                            }
-                            
-                        }
+                                catch (ArgumentException)
+                                {
+                                    SaveData.info.Preview = null;
+                                }
 
-                        //load anyway for absolutepath, setupwallpaper will check if file exists for this type and give warning.
-                        //this also prevents disk powerup in the event the files are in different hdd thats sleeping and lively is launched from tray.
-                        if (info.IsAbsolutePath) 
-                        {
-                            Logger.Info("Loading Wallpaper (absolute path):- " + SaveData.info.FileName + " " + SaveData.info.Type);
-                            tmpLoadedWallpapers.Add(new TileData(info, item));
-                        }
-                        else if(info.Type == SetupDesktop.WallpaperType.video_stream
-                                || info.Type == SetupDesktop.WallpaperType.url) //no files for this type.)
-                        {
-                            Logger.Info("Loading Wallpaper (url/stream):- " + SaveData.info.FileName + " " + SaveData.info.Type);
-                            tmpLoadedWallpapers.Add(new TileData(info, item));
-                        }
-                        else if (File.Exists(SaveData.info.FileName))
-                        {
-                            Logger.Info("Loading Wallpaper (wp dir):- " + SaveData.info.FileName + " " + SaveData.info.Type);
-                            tmpLoadedWallpapers.Add(new TileData(info, item));
-                        }
-                        else
-                        {
-                            Logger.Info("Skipping wallpaper:- " + SaveData.info.FileName + " " + SaveData.info.Type);
+                                try
+                                {
+                                    SaveData.info.Thumbnail = Path.Combine(item, SaveData.info.Thumbnail);
+                                }
+                                catch (ArgumentNullException)
+                                {
+                                    SaveData.info.Thumbnail = null;
+                                }
+                                catch (ArgumentException)
+                                {
+                                    SaveData.info.Thumbnail = null;
+                                }
+                            }
+                            else //absolute path wp's ( //SaveData//wptmp//)
+                            {
+                                if (File.Exists(SaveData.info.Preview) != true)
+                                {
+                                    if (File.Exists(Path.Combine(item, Path.GetFileName(SaveData.info.Preview))))
+                                    {
+                                        SaveData.info.Preview = Path.Combine(item, Path.GetFileName(SaveData.info.Preview));
+                                    }
+                                    else
+                                        SaveData.info.Preview = null;
+                                }
+
+                                if (File.Exists(SaveData.info.Thumbnail) != true)
+                                {
+                                    if (File.Exists(Path.Combine(item, Path.GetFileName(SaveData.info.Thumbnail))))
+                                    {
+                                        SaveData.info.Thumbnail = Path.Combine(item, Path.GetFileName(SaveData.info.Thumbnail));
+                                    }
+                                    else
+                                        SaveData.info.Thumbnail = null;
+                                }
+                            }
+
+                            if (info.IsAbsolutePath)
+                            {
+                                loadedWallpapers.Add(new TileData(info, item));
+                            }
+                            else if (info.Type == SetupDesktop.WallpaperType.video_stream
+                                    || info.Type == SetupDesktop.WallpaperType.url)
+                            {
+                                loadedWallpapers.Add(new TileData(info, item));
+                            }
+                            else if (File.Exists(SaveData.info.FileName))
+                            {
+                                loadedWallpapers.Add(new TileData(info, item));
+                            }
                         }
                     }
                 }
-                else
-                {
-                    Logger.Info("Not a lively wallpaper folder, skipping:- " + item);
-                }
-            }
+                return loadedWallpapers;
+            });
 
-            //tmpItems.Sort((x, y) => string.Compare(x.LivelyInfo.Title, y.LivelyInfo.Title));
-            //sorting based on alphabetical order of wp title text. 
             var sortedList = tmpLoadedWallpapers.OrderBy(x => x.LivelyInfo.Title).ToList();
             foreach (var item in sortedList)
-            {               
-                tileDataList.Add(new TileData(item.LivelyInfo, item.LivelyInfoDirectoryLocation));
+            {
+                tileDataList.Add(item);
             }
-
-            sortedList.Clear();
-            tmpLoadedWallpapers.Clear();
-            sortedList = null;
-            tmpLoadedWallpapers = null;
 
             InitializeTilePreviewGifs();
 
@@ -757,7 +735,7 @@ namespace livelywpf
         /// <summary>
         /// Copy & load wallpaper file from tmpdata/wpdata folder into Library.
         /// </summary>
-        public void LoadWallpaperFromWpDataFolder()
+        public async void LoadWallpaperFromWpDataFolder()
         {
             //library tab.
             if(tabControl1.SelectedIndex != 0)
@@ -815,7 +793,7 @@ namespace livelywpf
             }
             finally
             {
-                UpdateWallpaperLibrary();
+                await UpdateWallpaperLibraryAsync();
                 Task.Run(() => (FileOperations.EmptyDirectory(Path.Combine(App.PathData, "tmpdata", "wpdata\\"))));
                 //selecting newly added wp.
                 foreach (var item in tileDataList)
@@ -1732,7 +1710,7 @@ namespace livelywpf
             }
             else
             {
-                UpdateWallpaperLibrary();
+                await UpdateWallpaperLibraryAsync();
                 App.W.Show();
                 //App.w.Activate();
 
@@ -2292,7 +2270,7 @@ namespace livelywpf
                 }
             }
 
-            UpdateWallpaperLibrary();
+            await UpdateWallpaperLibraryAsync();
             //selecting installed wp..
             foreach (var item in tileDataList)
             {
@@ -2669,6 +2647,7 @@ namespace livelywpf
             transparencySlider.ValueChanged += TransparencySlider_ValueChanged;
             TileGenerateToggle.IsCheckedChanged += TileGenerateToggle_IsCheckedChanged;
             comboBoxVideoPlayerScaling.SelectionChanged += ComboBoxVideoPlayerScaling_SelectionChanged;
+            comboBoxFrameRate.SelectionChanged += ComboBoxFrameRate_SelectionChanged;
             comboBoxGIFPlayerScaling.SelectionChanged += ComboBoxGIFPlayerScaling_SelectionChanged;
             comboBoxBatteryPerf.SelectionChanged += ComboBoxBatteryPerf_SelectionChanged;
             comboBoxWpInputSettings.SelectionChanged += ComboBoxWpInputSettings_SelectionChanged;
@@ -2728,6 +2707,24 @@ namespace livelywpf
             {
                 RestoreWallpaper(videoWp);
             }
+        }
+
+        private void ComboBoxFrameRate_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (comboBoxFrameRate.SelectedIndex == 0)
+            {
+                SaveData.config.FrameRate = 30;
+            }
+            else if (comboBoxFrameRate.SelectedIndex == 1)
+            {
+                SaveData.config.FrameRate = 60;
+            }
+            else if (comboBoxFrameRate.SelectedIndex == 2)
+            {
+                SaveData.config.FrameRate = 120;
+            }
+            SaveData.SaveConfig();
+            RestartLively();
         }
 
         private void TileGenerateToggle_IsCheckedChanged(object sender, EventArgs e)
@@ -2836,10 +2833,25 @@ namespace livelywpf
 
             audioFocusedToggle.IsChecked = SaveData.config.AlwaysAudio;
             TileGenerateToggle.IsChecked = SaveData.config.GenerateTile;
-            appMuteToggle.IsChecked = !SaveData.config.MuteAppWP;      
+            appMuteToggle.IsChecked = !SaveData.config.MuteAppWP;
             TileAnimateToggle.IsChecked = SaveData.config.LiveTile;
-            //fpsUIToggle.IsChecked = SaveData.config.Ui120FPS;
-            //disableUIHWToggle.IsChecked = SaveData.config.UiDisableHW;
+
+            if (SaveData.config.FrameRate == 30)
+            {
+                comboBoxFrameRate.SelectedIndex = 0;
+            }
+            else if (SaveData.config.FrameRate == 60)
+            {
+                comboBoxFrameRate.SelectedIndex = 1;
+            }
+            else if (SaveData.config.FrameRate == 120)
+            {
+                comboBoxFrameRate.SelectedIndex = 2;
+            }
+            else
+            {
+                comboBoxFrameRate.SelectedIndex = 1;
+            }
 
             try
             {

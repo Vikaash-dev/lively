@@ -26,10 +26,10 @@
                 <DataTemplate>
                     <StackPanel Margin="563,0,0,0" >
                         <Button Content="{x:Static p:Resources.txtLabel32}"  Foreground="{DynamicResource AccentColorBrush3}" ClickMode="Release" Click="ThumbnailBtn_Click" ></Button>
-                        <Image Source="{Binding Img, Converter={StaticResource nullConverter}}" Stretch="UniformToFill" Width="180" Height="180"/>
+                        <Image Source="{Binding Img, Converter={StaticResource nullConverter}}" Stretch="UniformToFill" Width="180" Height="180" RenderOptions.BitmapScalingMode="LowQuality"/>
                         <Button Content="{x:Static p:Resources.txtLabel34}"  Foreground="{DynamicResource AccentColorBrush3}"   ClickMode="Release" Click="PreviewClipBtn_Click"></Button>
                         <Image Name="gifPreview" gif:AnimationBehavior.RepeatBehavior="Forever" Stretch="UniformToFill" Width="224" Height="126"
-                                                 gif:AnimationBehavior.SourceUri="{Binding LivelyInfo.Preview, Converter={StaticResource nullConverter}}"/>
+                                                 gif:AnimationBehavior.SourceUri="{Binding LivelyInfo.Preview, Converter={StaticResource nullConverter}}" RenderOptions.BitmapScalingMode="LowQuality"/>
                         <Button Content="{x:Static p:Resources.txtLabel33}"  Background="{DynamicResource AccentColorBrush}" Margin="25,50,25,10" Click="Button_Create_Click"/>
                     </StackPanel>
                 </DataTemplate>

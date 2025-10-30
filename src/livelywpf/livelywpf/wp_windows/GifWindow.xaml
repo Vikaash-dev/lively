@@ -12,7 +12,7 @@
         ResizeMode="NoResize"
         >
     <Grid>
-        <Image Name="gifImg">
+        <Image Name="gifImg" RenderOptions.BitmapScalingMode="LowQuality">
             
         </Image>
     </Grid>

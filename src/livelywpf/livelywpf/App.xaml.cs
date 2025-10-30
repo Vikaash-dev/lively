@@ -177,7 +177,7 @@ namespace livelywpf
                 SaveData.SaveConfig(); //creating disk file temp, not needed!
 
                 W.Show();
-                W.UpdateWallpaperLibrary(); 
+                W.UpdateWallpaperLibraryAsync();
 
                 Dialogues.HelpWindow hw = new Dialogues.HelpWindow(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "docs","help_vid_1.mp4"))
                 {
@@ -193,7 +193,7 @@ namespace livelywpf
                 SaveData.SaveConfig();
 
                 W.Show();
-                W.UpdateWallpaperLibrary();
+                W.UpdateWallpaperLibraryAsync();
                 //w.ShowMainWindow();
 
                 W.tabControl1.SelectedIndex = 2; //settings tab
